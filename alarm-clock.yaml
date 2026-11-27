@@ -45,13 +45,15 @@ substitutions:
 
   # Home Assistant entities this screen reads. The weather is the MetService
   # New Zealand integration (the old firmware used met.no, over MQTT, as
-  # weather.forecast_home). The holiday flag is the same calendar the old
-  # firmware read (homeassistant/calendar/workday_sensor_nz_bop_calendar).
+  # weather.forecast_home). The holiday flag is the Workday integration's binary
+  # sensor, "on" on a work day. The old firmware read the integration's calendar
+  # entity, but that goes stale (it kept showing the previous day's event, so
+  # it read "off" on work days and flipped the flag back and forth).
   weather_entity: "weather.tauranga_forecast"
   # Today's forecast high and low, from the same MetService integration.
   forecast_high_entity: "sensor.tauranga_high_temperature_today"
   forecast_low_entity: "sensor.tauranga_low_temperature_today"
-  holiday_entity: "calendar.workday_sensor_nz_bop_calendar"
+  holiday_entity: "binary_sensor.workday_sensor_nz_bop"
 
   # Backlight levels, out of 255. BL_MAX is the same as platformio.ini; BL_MIN
   # was 1 there, which is barely visible, so it is 12 (about 5% duty) here.
@@ -319,7 +321,7 @@ binary_sensor:
       then:
         - script.execute: apply_backlight
 
-  # Not a work day today (on/off), from the workday calendar. Marked on the
+  # Not a work day today (on/off), from the Workday sensor. Marked on the
   # screen with an "H". Used by the alarms' "Skip Holidays" switch.
   # The HA Workday entity is "on" on a WORK day, so it is inverted here. That
   # also makes it "on" at weekends, when the alarm's day switches decide.
@@ -352,20 +354,20 @@ binary_sensor:
     name: "Alarm Ringing"
 
 text_sensor:
-  # The holiday calendar's state exactly as HA sent it. holiday_today above
+  # The Workday sensor's state exactly as HA sent it. holiday_today above
   # ignores anything but on/off, so a stray "unavailable" or "unknown" would
   # leave it holding the old value with no trace; this records it. The
   # logging is at WARN so it shows at the default (INFO) log level.
   - platform: homeassistant
     id: holiday_raw
-    name: "Holiday Calendar (raw)"
+    name: "Holiday Source (raw)"
     entity_id: ${holiday_entity}
     entity_category: diagnostic
     on_value:
       then:
         - logger.log:
             level: WARN
-            format: "Holiday calendar state from HA: '%s'"
+            format: "Workday sensor state from HA: '%s'"
             args: ['x.c_str()']
 
   # Weather condition -> Material Design Icons glyph. A condition not in the
